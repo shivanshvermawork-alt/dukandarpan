@@ -1,0 +1,32 @@
+{
+  "name": "dukandarpan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local search rank tracking for small businesses.",
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test test/*.test.mjs",
+    "db:migrate": "node db/migrate.mjs",
+    "db:seed": "node db/seed.mjs",
+    "db:seed:demo": "node db/seed-demo.mjs",
+    "db:unseed-demo": "node db/seed-demo.mjs --unseed",
+    "check": "node scripts/run-check-cli.mjs",
+    "check:all": "node scripts/run-all-cli.mjs",
+    "cron:daemon": "node scripts/cron-daemon.mjs",
+    "test:alert": "node scripts/test-alert.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/newsreader": "^5.3.0",
+    "@neondatabase/serverless": "^1.1.0",
+    "@react-three/fiber": "^9.8.0",
+    "framer-motion": "^14.9.0",
+    "next": "^15.5.25",
+    "node-cron": "^4.6.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "recharts": "^3.10.1",
+    "three": "^0.170.0"
+  }
+}
