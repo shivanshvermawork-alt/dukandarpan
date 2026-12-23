@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { fetchJson } from "../lib/fetch-json.mjs";
 import { parseTrackParams } from "../lib/track-params.mjs";
 import { COUNTRIES, LANGUAGES, DEFAULT_COUNTRY, DEFAULT_LANGUAGE } from "../lib/locales.mjs";
+import { useToast } from "./Toaster";
+import { TableSkeleton } from "./Skeleton";
+import { fetchStopped } from "./StoppedSearches";
+import { parseClaim } from "../lib/owner-keys-store.mjs";
 
 const initialForm = {
   queryText: "",
@@ -14,14 +18,16 @@ const initialForm = {
   businessNames: "",
 };
 
-export default function AddQueryForm({ onAdded }) {
+export default function AddQueryForm({ onAdded, ownerKeys = {}, onResume }) {
   const [form, setForm] = useState(initialForm);
   const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState(null); // { type: 'error'|'success', text }
+  const [error, setError] = useState(null); // shown next to the button as well as in a toast
+  const [resumable, setResumable] = useState(null); // a stopped search with this text that this browser may resume
   const [existingQueries, setExistingQueries] = useState([]);
   const [loadingQueries, setLoadingQueries] = useState(true);
   const [prefilled, setPrefilled] = useState(false);
   const cardRef = useRef(null);
+  const toast = useToast();
 
   async function loadQueries() {
     setLoadingQueries(true);
@@ -42,6 +48,8 @@ export default function AddQueryForm({ onAdded }) {
   // Arriving from the homepage's "Check your shop" box (/dashboard?business=...&query=...): fill the form in,
   // bring it into view and focus the first field still to fill. Nothing is sent until "Add query" is pressed.
   useEffect(() => {
+    // A manage link (?claim=...&query=<id>) shares the "query" name with the homepage form: it is not a prefill.
+    if (parseClaim(window.location.search, window.location.hash)) return undefined;
     const params = parseTrackParams(window.location.search);
     if (!params) return undefined;
     setForm((f) => ({
@@ -89,12 +97,14 @@ export default function AddQueryForm({ onAdded }) {
 
   function updateField(name, value) {
     setForm((f) => ({ ...f, [name]: value }));
+    if (name === "queryText") setResumable(null); // the Resume offer was for the text as it was
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setSubmitting(true);
-    setMessage(null);
+    setError(null);
+    setResumable(null);
 
     const businessNames = form.businessNames
       .split("\n")
@@ -118,17 +128,30 @@ export default function AddQueryForm({ onAdded }) {
         },
         "Couldn't add the query, try again"
       );
-      setMessage({
-        type: "success",
-        text: `Added "${json.query.queryText}" (${json.query.category}) at ${json.query.lat.toFixed(4)}, ${json.query.lng.toFixed(4)}${
-          json.businessesAdded.length ? ` with ${json.businessesAdded.length} business(es)` : ""
-        }.`,
+      const count = json.businessesAdded.length;
+      const businesses = count ? ` with ${count} business${count === 1 ? "" : "es"}` : "";
+      toast({
+        message: json.created
+          ? `Search added: "${json.query.queryText}" (${json.query.category})${businesses}. This browser can edit or stop it.`
+          : `"${json.query.queryText}" was already tracked${count ? `: added ${count} business${count === 1 ? "" : "es"} to it` : ""}. Its owner's settings are unchanged.`,
+        tone: "success",
       });
       setForm(initialForm);
       loadQueries();
-      onAdded?.();
+      // The parent keeps the owner key (sent only now, only for a new search) in this browser.
+      onAdded?.(json);
     } catch (err) {
-      setMessage({ type: "error", text: err.message });
+      // Text of a search this browser stopped: offer Resume instead of only an error (the server checks the key).
+      if (err.code === "stopped") {
+        const norm = (v) => String(v ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+        const mine = (await fetchStopped(ownerKeys).catch(() => [])).find((q) => norm(q.queryText) === norm(form.queryText));
+        if (mine) {
+          setResumable(mine);
+          return;
+        }
+      }
+      setError(err.message);
+      toast({ message: `Couldn't add the search: ${err.message}`, tone: "error" });
     } finally {
       setSubmitting(false);
     }
@@ -136,7 +159,7 @@ export default function AddQueryForm({ onAdded }) {
 
   return (
     <div className="card add-query-card" id="add-query" ref={cardRef}>
-      <h2 className="card-title">Add a tracked query</h2>
+      <h3 className="card-title">Track a new search</h3>
       <p className="card-subtitle">
         Location can be a city/place name (geocoded automatically) or exact "lat,lng". A place name also lets
         us track your rank in the regular Google results; coordinates track the map only.
@@ -213,13 +236,30 @@ export default function AddQueryForm({ onAdded }) {
           <button className="btn" type="submit" disabled={submitting}>
             {submitting ? "Adding…" : "Add query"}
           </button>
-          {message && <span className={`form-message ${message.type}`}>{message.text}</span>}
+          {error && <span className="form-message error">{error}</span>}
+          {resumable && (
+            <span className="form-message resume-offer" role="status">
+              You stopped tracking &ldquo;{resumable.queryText}&rdquo; in this browser.{" "}
+              <button
+                type="button"
+                className="btn btn-subtle"
+                onClick={async () => {
+                  if (await onResume?.(resumable)) {
+                    setResumable(null);
+                    setForm(initialForm);
+                  }
+                }}
+              >
+                Resume it
+              </button>
+            </span>
+          )}
         </div>
       </form>
 
       <div className="existing-queries">
         {loadingQueries ? (
-          "Loading existing queries…"
+          <TableSkeleton rows={2} label="Loading the searches" />
         ) : existingQueries.length === 0 ? (
           "No queries yet."
         ) : (
@@ -229,8 +269,8 @@ export default function AddQueryForm({ onAdded }) {
                 <th>Query</th>
                 <th>Category</th>
                 <th>Country</th>
-                <th>Lat</th>
-                <th>Lng</th>
+                <th className="coord">Lat</th>
+                <th className="coord">Lng</th>
               </tr>
             </thead>
             <tbody>
@@ -239,8 +279,8 @@ export default function AddQueryForm({ onAdded }) {
                   <td>{q.queryText}</td>
                   <td>{q.category}</td>
                   <td>{(q.country ?? DEFAULT_COUNTRY).toUpperCase()}</td>
-                  <td>{Number(q.lat).toFixed(4)}</td>
-                  <td>{Number(q.lng).toFixed(4)}</td>
+                  <td className="coord">{Number(q.lat).toFixed(4)}</td>
+                  <td className="coord">{Number(q.lng).toFixed(4)}</td>
                 </tr>
               ))}
             </tbody>

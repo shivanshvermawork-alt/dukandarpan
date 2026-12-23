@@ -2,46 +2,48 @@
 
 import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { chartPoints, describeCheck } from "../lib/history-top.mjs";
+import { useEffect, useState } from "react";
 import { useResolvedTheme } from "./useResolvedTheme";
+import { formatDay, formatDayTime } from "../lib/format-date.mjs";
 
-// Chart chrome, from the dataviz skill's reference palette (references/palette.md).
-// Read at runtime rather than via CSS var() on SVG attributes, which doesn't
-// resolve reliably across browsers/exports -- so this is the one place light
-// vs dark is picked in JS instead of CSS.
+// Chart chrome in the site's palette: the business's own line in clay, the top-ranked rival as a faded
+// dashed grey line (told apart by colour, dash and weight). Read at runtime rather than via CSS var() on SVG
+// attributes, which doesn't resolve reliably across browsers/exports -- so this is the one place light vs dark
+// is picked in JS instead of CSS.
 const LIGHT = {
   surface: "#fffefb",
   gridline: "#e8e6dc",
-  muted: "#898781",
+  muted: "#77756f",
   textPrimary: "#141413",
-  series1: "#2a78d6",
+  series1: "#c4623f", // clay, a shade deeper than --clay so the line holds up on paper
   rival: "#8a8982", // the faded dashed "top-ranked business" line
-  highlight: "#c2410c", // ring marking the check an alert came from
+  highlight: "#141413", // ink ring marking the check an alert came from
 };
 const DARK = {
   surface: "#1e1d1b",
   gridline: "#2d2c29",
-  muted: "#898781",
+  muted: "#a3a199",
   textPrimary: "#faf9f5",
-  series1: "#3987e5",
+  series1: "#d97757",
   rival: "#8f8e86",
-  highlight: "#fb923c",
+  highlight: "#faf9f5",
 };
+
+/** Whether the screen is phone-sized: the chart then uses smaller insets and fewer date labels. */
+function useNarrow(maxWidth = 560) {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia(`(max-width: ${maxWidth}px)`);
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, [maxWidth]);
+  return narrow;
+}
 
 function useThemeColors() {
   return useResolvedTheme() === "dark" ? DARK : LIGHT;
-}
-
-function formatDate(iso) {
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
-
-function formatDateTime(iso) {
-  return new Date(iso).toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
 }
 
 // Calendar day in the viewer's timezone, used to spot days with several checks.
@@ -53,10 +55,10 @@ function dayKey(iso) {
 function makeTickFormatter(points) {
   const counts = new Map();
   for (const p of points) counts.set(dayKey(p.checkedAt), (counts.get(dayKey(p.checkedAt)) ?? 0) + 1);
-  return (iso) => (counts.get(dayKey(iso)) > 1 ? formatDateTime(iso) : formatDate(iso));
+  return (iso) => (counts.get(dayKey(iso)) > 1 ? formatDayTime(iso) : formatDay(iso));
 }
 
-// One sentence per check, e.g. "Oct 7: Rank #4. Mocha Meadow Cafe was #1." (see lib/history-top.mjs).
+// One sentence per check, e.g. "7 Oct: Rank #4. Mocha Meadow Cafe was #1." (see lib/history-top.mjs).
 // The datum is looked up by its x value rather than read from `payload`, because Recharts leaves a
 // null series out of `payload`, and a "Not in top 20" check must still get a tooltip.
 function CustomTooltip({ active, label, colors, formatLabel, points }) {
@@ -87,8 +89,9 @@ function CustomTooltip({ active, label, colors, formatLabel, points }) {
   );
 }
 
-export default function RankChart({ history, businessName, highlightAt = null }) {
+export default function RankChart({ history, businessName, highlightAt = null, isDemo = false, nextCheckAt = null }) {
   const colors = useThemeColors();
+  const narrow = useNarrow();
 
   const points = chartPoints(history);
   const formatTick = makeTickFormatter(points);
@@ -101,7 +104,12 @@ export default function RankChart({ history, businessName, highlightAt = null })
   const domainMax = Math.max(maxPosition, 5);
 
   if (points.length === 0) {
-    return <p className="empty-state">No history yet for {businessName}.</p>;
+    return (
+      <p className="empty-state">
+        Waiting for the first check of {businessName}.
+        {nextCheckAt && !isDemo ? ` The daily check runs next on ${formatDayTime(nextCheckAt)}.` : ""}
+      </p>
+    );
   }
 
   // Every check so far came back not_found (position: null everywhere) --
@@ -121,7 +129,7 @@ export default function RankChart({ history, businessName, highlightAt = null })
         <p className="empty-state" style={{ padding: 0, textAlign: "center", maxWidth: 320 }}>
           Not currently ranking for this query
           <br />
-          {businessName} hasn't appeared in the local pack in {points.length === 1 ? "the last check" : `any of the last ${points.length} checks`}.
+          {businessName} hasn't been in the top 20 in {points.length === 1 ? "the last check" : `any of the last ${points.length} checks`}.
         </p>
       </div>
     );
@@ -131,7 +139,7 @@ export default function RankChart({ history, businessName, highlightAt = null })
     <div className="rank-chart">
       <div style={{ width: "100%", height: 280 }}>
         <ResponsiveContainer>
-          <LineChart data={points} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+          <LineChart data={points} margin={{ top: 8, right: narrow ? 4 : 12, bottom: 0, left: 0 }}>
             <CartesianGrid stroke={colors.gridline} strokeDasharray="0" vertical={false} />
             <XAxis
               dataKey="checkedAt"
@@ -139,9 +147,11 @@ export default function RankChart({ history, businessName, highlightAt = null })
               // Recharts drops any tick label that doesn't fit inside the axis range, and the
               // first/last labels are centered on the plot edges. Insetting those points keeps
               // them (otherwise the first point silently loses its label).
-              padding={{ left: 44, right: 44 }}
+              padding={narrow ? { left: 22, right: 22 } : { left: 44, right: 44 }}
               // With many checks Recharts thins the labels; always keep the first and last date.
               interval="preserveStartEnd"
+              // Keep the labels apart: on a phone that means only a few dates.
+              minTickGap={narrow ? 28 : 8}
               stroke={colors.muted}
               tick={{ fill: colors.muted, fontSize: 11 }}
               axisLine={{ stroke: colors.gridline }}

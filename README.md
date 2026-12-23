@@ -19,7 +19,7 @@ It tracks a set of businesses against real Google Maps (and regular Google) resu
 - **Overtake alerts.** When a competitor that was behind you passes you and you are still ranked #10 or better, you get an alert naming them
   ("Kettle & Crumb just outranked you (you are now #3, they are #2)"), plus the usual alerts for a drop of 3+ places or
   falling out of the top 20. Alerts go to Telegram and show on the dashboard.
-- **Share of voice.** "Map Pack: #3 | Organic: not ranking organically", with a plain-language note when you are
+- **Share of voice.** "Google Maps: #3 | Google Search: Not ranking", with a plain-language note when you are
   strong on the map but invisible in regular Google results.
 - **Competitor teardown.** Two plain sentences on what your listing is missing compared with the top 3, quoting the
   exact numbers (reviews vs their average, rating, website, claimed listing, phone, closing time, online ordering),
@@ -80,7 +80,7 @@ another, write an adapter in `lib/providers/` and register it in `index.mjs`.
   Only the first 20 map results are visible, so a rank past 20 is shown as "Not in top 20".
 - **Raw responses are kept** (`raw_results`, one row per engine): the Maps response on every check, and the regular-results
   (organic) response too on manual checks that run it. The Maps responses power competitor lists, review growth, overtake
-  detection and the benchmark with no further credits, and "View source data" shows both in Maps / Organic tabs.
+  detection and the benchmark with no further credits, and "View source data" shows both in Maps / Google Search tabs.
 - **Spare key.** If the first account reports it has run out of searches, an optional second key
   (`SEARCH_API_KEY_2`) is used automatically, and a key seen out is skipped for an hour. Keys never appear in logs or errors.
 - **Retries.** The scheduled run retries a failed query once, with a 3-second gap between searches.
@@ -139,13 +139,14 @@ data and analysis.** It runs without Telegram too: alerts still appear on the da
 | `npm run check:all` | runs every tracked query, same as the scheduler: evaluates and sends alerts |
 | `npm run cron:daemon` | local/self-hosted fallback scheduler (use this OR Vercel Cron, not both) |
 | `npm run test:alert` | sends one real Telegram message using your real credentials, without touching the database |
+| `npm run query:claim -- <queryId>` | prints a one-time link that lets a browser edit or stop that search (see "Managing searches") |
 
 ## Demo mode (demo data)
 
 A fresh database has no history, which makes a dashboard look empty. Demo mode fills a **"demo cafe"** category with
 30 days of generated, clearly fictional data: a hero business ("Brew & Bloom Cafe") that climbs from about #12 to #3
 but has far fewer reviews than the top three, no website and an unclaimed listing; two more tracked businesses; 19
-fictional competitors; rank-drop, fell-out and overtake alerts; review growth; Share of Voice; a 5 x 5 local grid scan; and a pre-filled
+fictional competitors; rank-drop, fell-out and overtake alerts; review growth; Share of Voice; two 5 x 5 local grid scans two weeks apart (so "Compare with" has something to show); and a pre-filled
 competitor teardown. The dashboard opens on the Demo tab, and everything generated is labeled "Demo data".
 
 ```bash
@@ -176,6 +177,37 @@ npm run db:unseed-demo                   # remove the demo data (real data is ne
   business per 24 hours, and never for demo data.
 - Adding queries (`POST /api/queries`) has no login, by choice. Each query that is added is searched by the daily cron
   (1 credit a day), so that is where the monthly credit budget goes.
+- Editing or stopping a search needs its owner key (see below). Without it the API answers 403.
+
+## Managing searches
+
+There is no login, so changing a search is tied to the browser that added it instead:
+
+- When you add a search, the server makes a random **owner key**, stores only its SHA-256 hash, and sends the key back
+  once. Your browser keeps it (localStorage), and that browser then shows **Edit** and **Stop tracking** for the search.
+- **Edit** changes the business name, the search text, the place, the country and the language. The place is only looked
+  up again when it changed.
+- **Stop tracking** hides the search from the dashboard and stops it being searched (the daily check, "Run check now"
+  and local grid scans all skip it, so it costs nothing). Nothing is deleted, and an **Undo** shows for 10 seconds.
+  It also drops out of the homepage's "searches tracked" and "shops watched" numbers (checks already stored still count).
+- **Resume** brings a stopped search back. The browser that holds its key sees a quiet **Stopped searches** list under
+  "Add a search", with Resume next to each; adding the same search text again there offers Resume too. The server only
+  returns a stopped search's details for a key that checks out, so other browsers see nothing.
+- Every change is checked on the server with a constant-time compare. The app sends keys in a request header or body,
+  never in a URL, and never logs them. Demo searches can't be edited or stopped. Adding a search with text that
+  already exists doesn't change it.
+
+Searches added before this (or in another browser) have no key in your browser. To manage one, claim it:
+
+```bash
+npm run query:claim -- 4                             # 4 is the search id (GET /api/queries lists them)
+npm run query:claim -- 4 --base https://your-site    # when the dashboard isn't at the default address
+```
+
+It prints a link like `/dashboard#claim=<key>&query=4`. The id and `--base` can come in either order. Open it once in the browser that should manage the search: the
+key is saved there and removed from the address bar. Claiming again makes a new key, and the old one stops working.
+The key travels after `#`, which browsers never send to a server, so it can't end up in an access log. Use the link
+as printed: a `?claim=` link also works, but the key would then reach the server's request log.
 
 ## Deploying
 
@@ -188,7 +220,3 @@ project settings, run `npm run db:migrate` against the production database, and 
 ## Team
 
 Built by Shivansh Verma ([@shivanshvermawork-alt](https://github.com/shivanshvermawork-alt)) in a team of two.
-
-## AI tools used
-
-We used Claude (through Claude Code) as a coding assistant while building this project.

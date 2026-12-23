@@ -5,10 +5,9 @@ import Modal from "./Modal";
 import { fetchJson } from "../lib/fetch-json.mjs";
 import { formatJson, truncateLines, tokenizeLine, DEFAULT_COLLAPSE_LINES } from "../lib/json-view.mjs";
 import { nextTabIndex } from "../lib/tabs.mjs";
-
-function formatFetched(iso) {
-  return new Date(iso).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-}
+import { formatDayTime, formatFullDate } from "../lib/format-date.mjs";
+import { useToast } from "./Toaster";
+import { LinesSkeleton } from "./Skeleton";
 
 async function copyText(text) {
   try {
@@ -35,7 +34,7 @@ async function copyText(text) {
 
 /**
  * The latest STORED search responses for a business's query, as syntax-highlighted JSON in two
- * tabs: "Maps" (every check) and "Organic" (saved on manual checks for queries with a place name).
+ * tabs: "Maps" (every check) and "Google Search" (saved on manual checks for queries with a place name).
  * Loaded from /api/businesses/:id/raw (no search call). Long responses are collapsed to the first
  * lines with a "Show all" button so the modal never has to render thousands of lines at once.
  */
@@ -44,6 +43,8 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
   const [error, setError] = useState(null);
   const [active, setActive] = useState(0);
   const [showAll, setShowAll] = useState(false);
+  const toast = useToast();
+  // The toast sits outside this dialog; a status line inside it makes sure screen readers in the dialog hear it too.
   const [copyStatus, setCopyStatus] = useState("");
   const tabRefs = useRef([]);
 
@@ -78,14 +79,16 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
   }
 
   async function handleCopy() {
-    setCopyStatus((await copyText(text)) ? "Copied" : "Couldn't copy");
-    setTimeout(() => setCopyStatus(""), 2500);
+    const copied = await copyText(text);
+    const message = copied ? `Copied the ${tab.label} JSON` : "Couldn't copy. Select the text and copy it by hand.";
+    setCopyStatus(message);
+    toast({ message, tone: copied ? "success" : "error" });
   }
 
   return (
     <Modal title={`Source data — ${businessName}`} titleId="raw-data-title" onClose={onClose}>
       <div className="modal-body">
-        {!data && !error && <p className="loading">Loading…</p>}
+        {!data && !error && <LinesSkeleton lines={6} label="Loading the source data" />}
         {error && <div className="error-banner">{error}</div>}
 
         {data && (
@@ -120,7 +123,7 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
               {tab.available ? (
                 <>
                   <p className="raw-meta">
-                    Fetched {formatFetched(tab.checkedAt)} · engine={tab.engine} · query: {data.queryText}
+                    Fetched <span title={formatFullDate(tab.checkedAt)}>{formatDayTime(tab.checkedAt)}</span> · engine={tab.engine} · query: {data.queryText}
                   </p>
                   {tab.note && <p className="raw-notice">{tab.note}</p>}
 
@@ -128,7 +131,7 @@ export default function RawDataModal({ businessId, businessName, onClose }) {
                     <button type="button" className="btn btn-subtle" onClick={handleCopy}>
                       Copy JSON
                     </button>
-                    <span className="raw-copy-status" role="status" aria-live="polite">
+                    <span className="sr-only" role="status">
                       {copyStatus}
                     </span>
                   </div>
