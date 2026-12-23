@@ -58,7 +58,7 @@ export default function Hero({ demo }) {
               </label>
               <label className="lp-track-field">
                 <span>Search</span>
-                <input name="query" type="text" required pattern=".*\S.*" maxLength={120} placeholder="e.g. sweet shop in Rohtak" />
+                <input name="query" type="text" required pattern=".*\S.*" maxLength={120} placeholder="e.g. sweet shop in Indore" />
               </label>
               <button type="submit" className="lp-btn lp-btn-primary lp-btn-shine lp-track-btn">
                 Track my shop

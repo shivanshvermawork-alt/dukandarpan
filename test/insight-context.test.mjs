@@ -111,10 +111,10 @@ describe("summarizeCompetitors (pure, zero I/O)", () => {
       position: 5,
       competitors: [
         { position: 1, title: "Coffee & Bite Cafe" },
-        { position: 2, title: "Barista Rohtak" },
+        { position: 2, title: "Barista Indore" },
       ],
     });
-    assert.equal(text, "Currently ranking below: Coffee & Bite Cafe, Barista Rohtak.");
+    assert.equal(text, "Currently ranking below: Coffee & Bite Cafe, Barista Indore.");
   });
 
   test("found, nothing above it", () => {
@@ -204,7 +204,7 @@ describe("selectRecommendation (rule layer, pure)", () => {
       found: true,
       position: 5,
       competitors: [
-        { position: 3, title: "Barista Rohtak" },
+        { position: 3, title: "Barista Indore" },
         { position: 1, title: "Coffee & Bite Cafe" },
       ],
     });

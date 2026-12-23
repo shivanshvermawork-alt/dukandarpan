@@ -206,7 +206,7 @@ const SEARCHES = [
   "salon in Katpadi",
   "bakery in Brooklyn",
   "pharmacy open now",
-  "tailor in Rohtak",
+  "tailor in Indore",
   "florist in Lisbon",
   "dentist in Austin",
   "biryani near me",

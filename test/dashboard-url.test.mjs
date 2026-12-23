@@ -19,13 +19,13 @@ test("parseDashboardParams ignores ids that are not positive whole numbers", () 
 });
 
 test("a homepage-form link keeps business as a shop name, not an id", () => {
-  const hero = "?business=Sharma+Sweets&query=sweet+shop+in+Rohtak";
+  const hero = "?business=Sharma+Sweets&query=sweet+shop+in+Indore";
   assert.equal(isHeroLink(hero), true);
   assert.deepEqual(parseDashboardParams(hero), { category: null, businessId: null });
   // even a numeric shop name stays a name there
   assert.equal(parseDashboardParams("?business=24&query=cafe+in+Pune").businessId, null);
   // and the Add form still reads its fields
-  assert.deepEqual(parseTrackParams(hero), { business: "Sharma Sweets", query: "sweet shop in Rohtak", category: "sweet shop", location: "Rohtak" });
+  assert.deepEqual(parseTrackParams(hero), { business: "Sharma Sweets", query: "sweet shop in Indore", category: "sweet shop", location: "Indore" });
   assert.equal(isHeroLink("?query=%20&business=4"), false);
 });
 
@@ -39,7 +39,7 @@ test("buildDashboardSearch writes the view and keeps other parameters", () => {
 });
 
 test("buildDashboardSearch drops the homepage-form fields once a view is chosen", () => {
-  assert.equal(buildDashboardSearch("?business=Sharma+Sweets&query=sweets+in+Rohtak", { category: "cafe", businessId: 10 }), "?category=cafe&business=10");
+  assert.equal(buildDashboardSearch("?business=Sharma+Sweets&query=sweets+in+Indore", { category: "cafe", businessId: 10 }), "?category=cafe&business=10");
 });
 
 test("round trip: what is built parses back to the same view, including Hindi text", () => {

@@ -556,7 +556,7 @@ function DashboardView({ cronSchedule = null }) {
             <div className="card first-run">
               <h2 className="first-run-title">{categories.length === 0 ? "Nothing tracked yet" : "Only sample data so far"}</h2>
               <p className="first-run-text">
-                Add a search, such as &ldquo;sweet shop in Rohtak&rdquo;, and the shops you want to follow. The daily check finds where each one
+                Add a search, such as &ldquo;sweet shop in Indore&rdquo;, and the shops you want to follow. The daily check finds where each one
                 ranks on Google Maps and the results show up here.
                 {demoCategories.length > 0 && " Until then, the Demo tab shows what it looks like with a month of sample data."}
               </p>

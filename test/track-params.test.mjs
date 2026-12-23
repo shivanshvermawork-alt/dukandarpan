@@ -4,10 +4,10 @@ import { parseTrackParams, splitSearch, TRACK_FIELD_MAX } from "../lib/track-par
 
 describe("parseTrackParams", () => {
   test("reads and trims both fields from a query string, URLSearchParams or an object", () => {
-    const expected = { business: "Sharma Sweets", query: "sweet shop in Rohtak", category: "sweet shop", location: "Rohtak" };
-    assert.deepEqual(parseTrackParams("?business=++Sharma+Sweets+&query=sweet%20shop%20in%20Rohtak%20"), expected);
-    assert.deepEqual(parseTrackParams(new URLSearchParams({ business: "Sharma Sweets", query: "sweet shop in Rohtak" })), expected);
-    assert.deepEqual(parseTrackParams({ business: ["Sharma Sweets"], query: "sweet shop in Rohtak" }), expected);
+    const expected = { business: "Sharma Sweets", query: "sweet shop in Indore", category: "sweet shop", location: "Indore" };
+    assert.deepEqual(parseTrackParams("?business=++Sharma+Sweets+&query=sweet%20shop%20in%20Indore%20"), expected);
+    assert.deepEqual(parseTrackParams(new URLSearchParams({ business: "Sharma Sweets", query: "sweet shop in Indore" })), expected);
+    assert.deepEqual(parseTrackParams({ business: ["Sharma Sweets"], query: "sweet shop in Indore" }), expected);
   });
 
   test("collapses inner whitespace", () => {
@@ -18,7 +18,7 @@ describe("parseTrackParams", () => {
     assert.equal(parseTrackParams(""), null);
     assert.equal(parseTrackParams(null), null);
     assert.equal(parseTrackParams({ business: "Sharma Sweets" }), null);
-    assert.equal(parseTrackParams({ business: "   ", query: "sweet shop in Rohtak" }), null);
+    assert.equal(parseTrackParams({ business: "   ", query: "sweet shop in Indore" }), null);
     assert.equal(parseTrackParams("?business=A&query=%20%20"), null);
   });
 
@@ -32,7 +32,7 @@ describe("parseTrackParams", () => {
 
 describe("splitSearch", () => {
   test("splits at the last in / near / at", () => {
-    assert.deepEqual(splitSearch("sweet shop in Rohtak"), { category: "sweet shop", location: "Rohtak" });
+    assert.deepEqual(splitSearch("sweet shop in Indore"), { category: "sweet shop", location: "Indore" });
     assert.deepEqual(splitSearch("Cafe near Katpadi, Vellore"), { category: "cafe", location: "Katpadi, Vellore" });
     assert.deepEqual(splitSearch("bakery in sector 14 in Gurgaon"), { category: "bakery in sector 14", location: "Gurgaon" });
     assert.deepEqual(splitSearch("salon at MG Road"), { category: "salon", location: "MG Road" });
@@ -41,7 +41,7 @@ describe("splitSearch", () => {
   test("no guess when there is no clear place", () => {
     assert.deepEqual(splitSearch("cafe near me"), { category: "", location: "" });
     assert.deepEqual(splitSearch("sweet shop"), { category: "", location: "" });
-    assert.deepEqual(splitSearch("in Rohtak"), { category: "", location: "" });
+    assert.deepEqual(splitSearch("in Indore"), { category: "", location: "" });
     assert.deepEqual(splitSearch(""), { category: "", location: "" });
   });
 });
