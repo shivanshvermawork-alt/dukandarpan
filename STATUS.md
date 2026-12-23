@@ -13,7 +13,7 @@ OpenStreetMap Nominatim (turns a typed place name into coordinates when a query 
 
 ## Working
 
-- Runs on Vercel (Neon Postgres, daily Vercel Cron on `/api/cron`).
+- Hosted on Vercel: https://dukandarpan-seven.vercel.app (Neon Postgres, daily Vercel Cron on `/api/cron`).
 
 - Rank tracking on Google Maps and regular Google results through a provider layer, with a spare-key fallback. `lib/providers/`, `lib/run-check.mjs`
 - Local grid: a 3 x 3 / 5 x 5 / 7 x 7 geo-grid rank scan with a clickable heatmap and a 3D view, confirmed cost and a once-a-day limit. `lib/geo-grid.mjs`, `lib/geo-scan.mjs`, `components/GeoGridCard.jsx`, migration `0013`

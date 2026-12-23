@@ -2,6 +2,8 @@
 
 *A mirror for your shop: see where it shows up on Google Maps, who is beating it, and what to fix.*
 
+**Live demo:** https://dukandarpan-seven.vercel.app (open the "Demo Cafe" tab on the dashboard for a labeled sample category with 30 days of generated history)
+
 ## The problem
 
 A small shop's customers search "cafe near me", "salon in Katpadi", "gym near VIT". Whoever shows up in the top few
@@ -211,7 +213,7 @@ as printed: a `?claim=` link also works, but the key would then reach the server
 
 ## Deploying
 
-Runs on Vercel, with Neon Postgres as the database.
+Deployed on Vercel at https://dukandarpan-seven.vercel.app, with Neon Postgres as the database.
 
 `vercel.json` has a daily cron entry hitting `/api/cron`. Set the same environment variables above in your Vercel
 project settings, run `npm run db:migrate` against the production database, and either rely on Vercel Cron or run
